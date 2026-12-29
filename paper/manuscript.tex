@@ -1,0 +1,766 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.04in,headheight=14pt,headsep=16pt,footskip=30pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,fancyhdr,xcolor}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{124F62}
+\hypersetup{
+  pdftitle={Reconstructing words from windows that contain every letter},
+  pdfauthor={Le Shen},
+  pdfsubject={Open research note, version 1.0.0. Not peer reviewed. CC BY 4.0.},
+  pdfkeywords={word reconstruction, arch factorization, first-cover arrays, set partitions},
+  colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink}
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\ifdefined\pdfsuppressptexinfo\pdfsuppressptexinfo=15\fi
+\ifdefined\pdftrailerid\pdftrailerid{}\fi
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Reconstructing words from covering windows}
+\fancyhead[R]{\small Le Shen}
+\fancyfoot[L]{\small\color{ink}Open research note \quad 1.0.0}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{example}[theorem]{Example}
+\newcommand{\stir}[2]{\genfrac{\{}{\}}{0pt}{}{#1}{#2}}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\setlength{\emergencystretch}{1em}
+\setlength{\parindent}{1.4em}
+\allowdisplaybreaks[1]
+\raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+
+\title{\vspace{-2.5em}\bfseries Reconstructing words from windows\\that contain every letter}
+\author{Le Shen}
+\date{\normalsize 29 December 2026 \quad\textperiodcentered\quad Version 1.0.0\\[3pt]
+\small Open research note \quad\textperiodcentered\quad Not peer reviewed
+\quad\textperiodcentered\quad \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+At each starting position in a word, record the first endpoint at which
+the interval has seen every letter of a fixed alphabet. Given only this
+array, we determine the possible alphabet sizes, construct a word and
+decide uniqueness up to one global permutation of the alphabet.
+For a nondecreasing array of forward jumps with a finite entry, let $L$ be the shortest
+finite jump length and $d$ the maximum number of inclusion-maximal
+failed intervals through a position. Among alphabet sizes $k\ge2$,
+exactly those with $d<k\le L$ are possible. We count the realizations
+by a permanent with a boundary correction and give a sweep with at most
+$2^{k-1}$ states per step. We also treat partial interval observations
+by integer difference constraints. Lean proofs cover the inverse
+criterion, alphabet bounds, rigidity and counting identities.
+\end{abstract}
+
+\section{The observation and the inverse problem}\label{sec:intro}
+
+Fix an ambient alphabet $\Sigma$ of size $k\ge2$. A word $w$ has
+positions $0,\ldots,n-1$, and its cuts are $0,\ldots,n$. An interval
+$[i,j)$ with $0\le i<j\le n$ is \emph{positive} if its letters cover
+$\Sigma$ and \emph{negative} otherwise. We allow unused letters.
+Define the \emph{first-cover array} by
+\[
+  \alpha(i)=\min\{j:i<j\le n,\ [i,j)\text{ is positive}\},
+  \qquad \min\varnothing=\infty.
+\]
+In particular $\alpha(n)=\infty$. The array encodes the answer for
+every interval, since $[i,j)$ is positive exactly when $\alpha(i)\le j$.
+We call two words equivalent when \emph{one} permutation of $\Sigma$
+takes the first word to the second at every position. Equivalently,
+they induce the same partition of positions into equal-letter classes.
+A bijection on the used letters extends arbitrarily to the unused ones.
+The \emph{fibre} of an array consists of its realizing word classes.
+We call an array \emph{rigid} if its fibre has size one.
+
+For example, the array $(4,\infty,\infty,\infty,\infty)$ says that
+only the whole word of length four succeeds. On three letters the two
+end letters must be distinct and occur only once, leaving a single
+letter for both middle positions. The unique class is represented by
+$0112$. On four letters it is represented by $0123$. Both words give
+the same answers to every interval test on their respective alphabets.
+
+\paragraph{What is already known.}
+Kosche, Ko{\ss}, Manea and Siemer~\cite[pp.~219--220, Lemma~4.9 and
+Algorithm~10]{kos} give the array \emph{minArch} and a linear-time
+algorithm to compute it from a word. When $\Sigma$ is the set of letters
+in the word, their one-based inclusive endpoint
+$\mathrm{minArch}[i+1]$ equals our exclusive cut $\alpha(i)$ for $i<n$.
+Schnoebelen and Veron~\cite[Sec.~3, Eqs.~(3)--(4) and Remark~3.1]{sv}
+use the same forward arch-jumping function on cuts, note its monotonicity
+and minimum jump length, and identify it with \emph{minArch}. We write
+$\infty$ for an undefined jump. The fixed ambient alphabet also allows
+the all-infinite array when a letter never occurs.
+
+\pagebreak
+One can view the data as colour bounds on interval hyperedges
+\cite{bt}. A positive edge needs $k$ colours, a negative one at most
+$k-1$, and the whole word uses at most $k$. For fixed bounds on a
+colourable interval system, Bujt\'as~\cite[Sec.~7.2, Theorem~14]{buj}
+proves a gap-free spectrum for the number of colours used.
+Proposition~22 there treats feasibility when each edge has size at most
+three. In our spectrum problem the binary observations stay fixed as
+$k$ varies, so the bounds on the edges also change.
+
+\paragraph{Scope of this note.}
+We start from a proposed array. Section~\ref{sec:image} describes
+the whole range of alphabet sizes and gives a construction or a
+certificate of impossibility. Section~\ref{sec:partial} treats fixed
+widths and partial tests. Section~\ref{sec:arc} counts the classes and
+finds up to two inequivalent words without enumerating a fibre.
+Section~\ref{sec:formal} distinguishes formal results, written
+arguments and finite tests. These results are presented as an
+independent treatment of the inverse problem. We make no priority claim.
+
+\section{Realization and the alphabet range}\label{sec:image}
+
+A candidate array has entries in $\{1,\ldots,n\}\cup\{\infty\}$ at the
+$n+1$ cuts. Reject it if it decreases or has a finite $\alpha(i)\le i$.
+These checks are necessary because moving the left endpoint to the
+right can only remove letters. For an array that passes, put
+\[
+ g(i)=
+ \begin{cases}
+ \alpha(i)-1 &\text{if $\alpha(i)$ is finite},\\
+ n &\text{otherwise}.
+ \end{cases}
+\]
+Thus $g(i)$ is the last failing endpoint at start $i$, if we count
+$[i,i)$ as a failure. Negative intervals are closed under taking
+subintervals. Their nonempty maximal members are
+\begin{equation}\label{eq:frontier}
+ \mathcal F=\{[i,g(i)): i<g(i),\quad i=0\text{ or }g(i-1)<g(i)\}.
+\end{equation}
+Indeed, only the first start at a given value of $g$ can give a maximal
+interval. Distinct members have strictly increasing right endpoints
+when sorted by their left endpoints. In particular they form an
+antichain under inclusion. Every nonempty negative interval lies in a member
+of $\mathcal F$.
+
+\begin{theorem}[Inverse criterion]\label{th:depth}
+Let $d$ be the largest number of intervals of $\mathcal F$ containing
+a common position, with $d=0$ for an empty family. Set
+\[
+             L=\min_{\alpha(i)<\infty}(\alpha(i)-i),
+             \qquad \min\varnothing=\infty.
+\]
+For $k\ge2$ the candidate is realizable on an alphabet of size $k$
+if and only if
+\[
+                          d< k\le L .
+\]
+The range can be found in $O(n+1)$ time. For any specified $k$ one
+can construct a word or exhibit an obstruction in $O(n+k)$ time.
+\end{theorem}
+
+\begin{proof}
+A positive interval contains at least $k$ positions. Two different
+members of $\mathcal F$ that meet have an interval as their union,
+strictly larger than either. That union is positive by maximality.
+The two members therefore cannot both omit the same letter. Choose
+one missing letter for each member through a position $p$. These
+letters are distinct and all differ from the letter at $p$. This proves
+$d<k$, including the contribution of short maximal failures.
+
+Conversely suppose $d<k\le L$. The all-infinite array is realized by
+a constant word, also allowing the empty word. Otherwise keep just
+\[
+       \mathcal Z=\{[a,b)\in\mathcal F:b-a\ge k\}.
+\]
+The target negatives are precisely the intervals shorter than $k$ and
+the subintervals of members of $\mathcal Z$. In fact all short tests
+fail by $L\ge k$, and a long negative lies in a long maximal negative.
+
+For the construction, write the word in positions $1,\ldots,n$, with
+an extra dummy position $0$. Interval $[a,b)$ now sees positions
+$a+1,\ldots,b$. For each $[a,b)\in\mathcal Z$ reserve the letter
+placed at $a$ throughout the positions $a+1,\ldots,b$, with a
+compulsory use at $b+1$ if that position exists. The dummy letter can be reserved just like a real one.
+
+Process $p=0,\ldots,n$ in order. Keep the free letters in a queue,
+initially all letters in any order.
+\begin{enumerate}
+\item If a reservation ends just before $p$, place the released letter.
+Otherwise remove and place the first letter of the queue.
+\item If $[p,b)\in\mathcal Z$, reserve the placed letter and schedule
+its compulsory use at $b+1$ if $b<n$. Otherwise append it to the queue.
+\end{enumerate}
+All left endpoints are distinct and all right endpoints are distinct
+by the antichain property. A release and a new reservation may coincide.
+Reserved letters are distinct by induction. At a step $p>0$ with no release, the unavailable letters correspond
+exactly to the reservations covering position $p-1$ of the original
+word. Their number is at most $d<k$. At $p=0$ all letters are free. The queue orders the free
+letters by time of last use, with unused letters first.
+
+Each required negative interval misses its reserved letter or is
+too short. Consider a required positive interval $[i,j)$, so $j-i\ge k$.
+Suppose $x$ is absent at positions $i+1,\ldots,j$. Then $x$ is free
+throughout those positions. Indeed, if a reservation $[a,b)$ of $x$
+meets $[i,j)$, either $i<a$ or $b<j$ because the latter interval is
+positive in the prescribed record. In the first case $x$ was placed
+at $a\in[i+1,j]$, and in the second at $b+1\in[i+1,j]$.
+
+Now consider just the first $k$ positions of this interval. A
+compulsory use cannot repeat a letter there, since its previous use
+was at least $k+1$ steps back. At an ordinary step any repeated free
+letter would be behind $x$ in the queue, as $x$ was free and unused
+throughout. Hence these $k$ positions have distinct letters different
+from $x$, a contradiction. Discarding the dummy position gives the
+required word.
+
+A single scan builds $\mathcal F$ from~\eqref{eq:frontier} and
+finds $L$. Add one at each left endpoint and subtract one at each
+right endpoint. The largest prefix sum gives $d$. An interval of length
+$L<k$ or a position in $k$ maximal failures certifies infeasibility. The queue and arrays indexed by reservation and release
+times take constant time per step after initialization.
+\end{proof}
+
+\begin{example}
+For $(4,5,\infty,\infty,\infty,\infty)$ the maximal failures are
+$[0,3),[1,4),[2,5)$. They all contain position $2$ and $L=4$. The
+array satisfies the elementary jump-length and monotonicity tests for
+$k=3$, but the common position rules out that size. Its only possible
+alphabet size is four, witnessed by $01230$.
+\end{example}
+
+\begin{corollary}[Long failures only]\label{cor:long}
+Given an antichain $\mathcal Z$ of intervals of length at least $k$,
+declare exactly their subintervals and all intervals shorter than $k$
+negative. This record is realizable if and only if its maximum
+$\mathcal Z$-depth is less than $k$.
+\end{corollary}
+\begin{proof}
+Each member is a maximal failure, so necessity follows from the
+missing-letter argument. The construction in Theorem~\ref{th:depth}
+only reserves letters for $\mathcal Z$ and uses the depth bound
+only for those reservations. Thus it gives sufficiency directly.
+\end{proof}
+
+\section{Incomplete observations}\label{sec:partial}
+
+\subsection{Consecutive windows of a fixed length}
+
+Fix a width $1\le m\le n$ and put $D=n-m$. The profile is the
+binary string indexed by $I=\{0,\ldots,D\}$ whose bit at $i$ is one
+exactly when $[i,i+m)$ is positive. We call a one a hit.
+A \emph{zero-run} is a maximal nonempty interval of consecutive
+failures in the binary profile. The number of zero-runs meeting a
+block of tests is the number of zero-runs in the corresponding
+substring.
+
+\begin{theorem}\label{th:image}
+For $m<k$ only the all-zero profile occurs. For $m\ge k$, a profile is
+realizable if and only if every block of at most $m$ consecutive tests
+meets at most $k-1$ zero-runs. A witness or obstruction takes $O(n+k)$ time.
+\end{theorem}
+\begin{proof}
+The case $m<k$ is immediate. Suppose $m\ge k$. All windows in a block
+of at most $m$ consecutive tests share a position. Choose one failed
+window from each zero-run meeting the block. If two chosen windows
+missed the same letter then so would all intermediate windows, since
+the two overlap. This contradicts the hit between their runs. Their
+missing letters must therefore be distinct and must avoid the letter
+at the common position.
+
+Conversely, for every zero-run from test $a$ through test $b$ take
+the interval $[a,b+m)$. These intervals form an antichain and none
+contains a required hit window. The interval from a run contains
+position $p$ exactly when that run meets the block of test starts
+$I\cap[p-m+1,p]$. Thus their depth is less than $k$ by hypothesis.
+Corollary~\ref{cor:long} supplies a complete record extending the
+specified tests and the required construction.
+\end{proof}
+
+\begin{corollary}\label{cor:all}
+All $2^{D+1}$ profiles occur if and only if
+\[
+                 m\ge k \qquad\text{and}\qquad
+                 \min\{m,D+1\}\le 2k-2.
+\]
+\end{corollary}
+\begin{proof}
+A block meeting $k$ zero-runs has length at least $2k-1$. Conversely
+the alternating string of length $2k-1$ beginning with zero has $k$
+zero-runs. If both available lengths are at least $2k-1$, this
+string can be the initial segment of a forbidden profile.
+\end{proof}
+
+\begin{example}
+At $k=3$ and $m=5$, the failures of $01010$ would need three different
+missing letters at a common position. Shortening the window to four
+makes the profile possible. For instance, the word $00112200$
+has length-four windows with this record.
+\end{example}
+
+At width $m=k$ the test asks whether the window is a permutation.
+The fact that every binary profile occurs at this width also follows
+from the binary decoder associated with Pansiot's encoding
+\cite{pansiot,bcr}. Starting with $k-1$ distinct letters, a zero repeats
+the oldest of the last $k-1$ letters, and a one uses the missing letter.
+The last $k-1$ letters remain distinct. For $k=2$ this is the usual
+repeat-or-change rule. Our criterion allows wider windows and imposes
+no distinctness condition on shorter factors.
+
+The permutation window is also the orbit considered by Li and
+Khovanova~\cite[Examples~9.1--9.2]{lk} in their correlation and
+avoidance calculations. The cluster method treats finite forbidden
+factor families~\cite{nz}. For independent uniform draws, Long
+\cite[Theorem~3.1 and Sec.~8.1, p.~19]{long} computes the stationary
+entry flux and studies the first hitting time, explicitly including
+this permutation case. Here the positions of all prescribed tests
+are part of a deterministic inverse problem.
+
+\subsection{Partial observations and difference constraints}
+
+For exact hit counts $a_T$ on a given set of tests, the number of
+objects required to hit every position in $S$ is
+$\sum_{T\supseteq S}a_T$. This distinction and its inversion appear
+in work on consecutive patterns in permutations
+\cite[Definition~1.10 and Eq.~(7)]{de} and inversion sequences
+\cite[Lemma~3.10, Eqs.~(6)--(7)]{ae}. We now consider the feasibility of
+a mixture of required hits and required failures at arbitrary widths.
+
+Suppose two families of intervals are prescribed positive and negative,
+respectively, with the other tests unspecified. Reject any positive
+interval shorter than $k$, discard the negative ones shorter than $k$,
+and retain only inclusion-maximal prescribed negatives. These operations
+preserve feasibility. Write the remaining negatives as
+$F_i=[a_i,b_i)$, $1\le i\le t$, in order of strictly increasing left
+endpoints. Their right endpoints are also strictly increasing.
+
+\begin{theorem}\label{th:cuts}
+The partial data are realizable if and only if there are nondecreasing
+integer labels $c_1,\ldots,c_t$ satisfying the following two rules for
+all $1\le i\le j\le t$.
+\begin{align}
+ c_j-c_i&\ge1
+   &&\text{if $[a_i,b_j)$ contains a prescribed positive interval,}
+       \label{eq:apart}\\
+ c_j-c_i&\le k-2
+   &&\text{if $a_j<b_i$.} \label{eq:near}
+\end{align}
+Hence feasibility is decidable in polynomial time, with reconstruction
+polynomial in the input size and the output length.
+\end{theorem}
+\begin{proof}
+Given a word, sort its actual maximal negatives of length at least $k$
+by their left endpoints. Assign each $F_i$ to the first one containing
+it and take its index as $c_i$. This is the first maximal negative
+whose right endpoint reaches $b_i$, since some maximal negative
+contains $F_i$ and both endpoint orders agree. Thus the labels are
+nondecreasing. Equal labels put the whole span $[a_i,b_j)$ inside
+a single negative, giving~\eqref{eq:apart}. If $a_j<b_i$, all maximal
+negatives with indices $c_i,\ldots,c_j$ contain $a_j$. By
+Corollary~\ref{cor:long}, $c_j-c_i+1\le k-1$.
+
+Conversely group successive equal labels and replace each block
+$i,\ldots,j$ by the single interval $[a_i,b_j)$. The resulting family
+is an antichain. Every required negative is contained in a block interval.
+By~\eqref{eq:apart}, no block interval contains a required positive.
+Suppose two or more block intervals contain a point $p$. Let $i$ be the last index of the first of these
+blocks and $j$ the first index of the last one. Then $a_j\le p<b_i$.
+By~\eqref{eq:near} at most $k-1$ distinct integer labels occur between
+$c_i$ and $c_j$ inclusive. The depth bound also holds at points covered
+once or never. Corollary~\ref{cor:long} now applies.
+
+For the algorithm each inequality $c_v-c_u\le b$ gives a directed
+edge $u\to v$ of weight $b$. A negative cycle precludes a solution
+by summation. In its absence the shortest distances from a new source
+with zero-weight edges to all indices give integral labels, which
+may be shifted to be nonnegative. This is the usual difference
+constraints algorithm. The empty list needs no edges. The construction can also handle
+$k>n$ without allocating a queue of size $k$, since then only the
+all-negative record occurs.
+
+In fact only linearly many inequalities in the input size are needed.
+For a positive interval $[x,y)$ choose the largest $i$ with $a_i\le x$
+and the smallest $j$ with $b_j\ge y$. If either is absent there is no
+constraint. If $i\ge j$, a negative contains the positive. Otherwise
+this pair implies all other separations for $[x,y)$ by monotonicity.
+For~\eqref{eq:near} take just the largest admissible $j$ for each $i$,
+and for monotonicity use consecutive pairs.
+\end{proof}
+
+\section{Counting words from a complete record}\label{sec:arc}
+
+Suppose the array passes the initial checks in Section~\ref{sec:image}.
+If $k>L$, the count is zero. If no interval is positive, the count is
+\[
+                         \sum_{q=0}^{k-1}\stir{n}{q},
+\]
+where the braces denote Stirling numbers of the second kind. Indeed,
+these classes are the set partitions into at most $k-1$ blocks. We
+include the empty partition at $n=0$. For $n\ge2$ and $k>2$ this case
+is ambiguous, witnessed by the constant word and a word differing
+only at its last position. Otherwise the all-negative fibre is rigid.
+
+For the rest of this section suppose $\alpha(0)\le n$ and $k\le L$.
+Every realizing word uses all $k$ letters, and every singleton is
+negative. Thus exactly one member of $\mathcal F$ begins at zero and
+one ends at $n$, since the two end singletons are covered and
+$\mathcal F$ is an antichain. The counting method below also gives
+zero for unrealizable data in this range.
+
+\begin{example}\label{ex:only}
+If $[0,n)$ is the only positive interval, each endpoint carries a
+letter occurring nowhere else. The two end letters are distinct.
+Conversely these requirements and coverage by the whole word suffice.
+The interior positions therefore form a partition into exactly $k-2$
+blocks. The fibre has size $\stir{n-2}{k-2}$. For $n=5$ and $k=4$
+the three classes are $01123$, $01213$ and $01223$.
+\end{example}
+
+\subsection{A monotone matrix of gaps}
+
+For each letter join its successive positions, adding an initial
+and a terminal arc to the boundaries. This extends the standard arc
+representation of a set partition~\cite[Sec.~1]{chen}. Write an arc
+as $(x,y)$ if its tail is position $x-1$ and its head is position
+$y$. Here $x=0$ denotes a left boundary and $y=n$ a right boundary.
+Thus $[x,y)$ is the gap in which this letter is absent. Adjacent
+copies give an empty gap.
+
+\begin{lemma}\label{lem:arcs}
+A word using all $k$ letters realizes the record if and only if
+each $[a,b)\in\mathcal F$ gives an arc $(a,b)$ and every arc
+$(x,y)$ satisfies $a\le x\le y\le b$ for some $[a,b)\in\mathcal F$.
+\end{lemma}
+\begin{proof}
+An interval misses a letter exactly when it lies in a gap between
+successive occurrences of that letter, allowing the two boundaries.
+Consequently the maximal failures are precisely the maximal nonempty
+gaps. For $x=y$, the endpoint inequalities follow from a maximal
+failure containing the singleton at $x$ if $x<n$, or at $n-1$ otherwise.
+Conversely the two arc conditions give exactly the prescribed
+downward closure of the failures.
+\end{proof}
+
+Set $h=k-1$ and $r=n+1-|\mathcal F|$. In this section $L,R$ denote two sorted lists,
+indexed from $0$ through $r+h-1$. Start the left list with $k$ copies
+of $0$ and one copy of each of $1,\ldots,n$. Start the right list with
+one copy of each of $0,\ldots,n-1$ and $k$ copies of $n$. For each
+$[a,b)\in\mathcal F$ delete one copy of $a$ on the left and one copy
+of $b$ on the right. These deletions account for the forced arcs.
+Each list now has $r$ real entries and $h$ boundary copies.
+Define the zero-one matrix $M$ by
+\[
+ M_{ij}=1
+ \quad\Longleftrightarrow\quad
+ a\le L_i\le R_j\le b\quad\text{for some }[a,b)\in\mathcal F .
+\]
+
+Write $\operatorname{per} M$ for the number of permutations $\pi$
+of the slot indices with $M_{i,\pi(i)}=1$ for every $i$. Boundary
+copies are distinguishable in this definition.
+
+\pagebreak
+\begin{theorem}\label{th:matrix}
+The fibre has size $\operatorname{per} M/(h!)^2$.
+A realization exists if and only if all diagonal cells are one.
+In this case the fibre is rigid if and only if
+\[
+                M_{t-1,t} M_{t,t-1}=0
+                \qquad (h\le t\le r).
+\]
+One can decide rigidity and exhibit up to two inequivalent
+realizations in linear time.
+\end{theorem}
+\begin{proof}
+A perfect matching of the remaining rows and columns gives the
+additional arcs $(L_i,R_j)$. Together with the forced arcs they give
+one incoming and one outgoing arc at each actual position, and $k$
+arcs at each boundary. All arcs move strictly forward in position
+because $L_i-1<R_j$. No arc goes directly between the two boundaries,
+since $[0,n)$ is positive. We therefore have $k$ nonempty chains.
+Give each chain a different letter. Lemma~\ref{lem:arcs} proves
+that the resulting word realizes the record.
+
+Conversely every realization supplies such arcs. Internal arcs
+determine the chains, hence exactly one word class. To lift this class
+to a matching, assign the $h$ free initial arcs to the left copies in
+any order, and independently assign the $h$ free terminal arcs to the
+right copies. Their real endpoints are distinct on each side. This
+gives precisely $(h!)^2$ matchings per class. The permanent counts
+the matchings, proving the formula.
+
+The matrix has the rectangle property of a monotone bipartite
+graph~\cite[Sec.~2.4 and Lemma~12]{djm}. Indeed, if $i\le j$, $u\le v$
+and $M_{iv}=M_{ju}=1$, a member of $\mathcal F$ witnessing $M_{iv}=1$
+contains the endpoints from $L_i$ through $R_v$, with $L_j\le R_u$.
+Thus every entry in rows $i,\ldots,j$ and columns $u,\ldots,v$ is one.
+Removing inversions from any matching by exchanging matched columns
+gives the diagonal matching. This proves the existence test.
+
+For a cut before $t$, if a matching sends a row $i<t$ to a column $j\ge t$, it must also cross the cut in the
+opposite direction. The rectangle property then gives both
+$M_{t-1,t}=1$ and $M_{t,t-1}=1$. If $h\le t\le r$, exchanging just
+these two diagonal partners creates a different internal arc,
+from row $t$ to column $t-1$. Its two real endpoints have unique
+slots. This arc was absent on the diagonal and could not have been
+forced, since both slots survived the deletions.
+
+Conversely, feasibility implies $h\le r$, as the $h$ left copies need
+real partners. If none of these cuts can be crossed, every matching
+preserves the first $h$ indices and the last $h$ indices as sets, and
+fixes every index between them. The only freedom is to permute
+boundary copies. This proves the uniqueness test.
+
+Finally, the ordered lists can be formed by scanning endpoint arrays.
+For any $x$, the largest $b$ with $[a,b)\in\mathcal F$ and $a\le x$
+is $g(x)$ from Section~\ref{sec:image}, by~\eqref{eq:frontier}. Thus a
+cell test only needs $L_i\le R_j\le g(L_i)$. Testing the diagonal and adjacent cells and reading the chains
+all take linear time.
+\end{proof}
+
+\begin{example}
+For $0112$ above, $\mathcal F=\{[0,3),[1,4)\}$. The lists are
+$L=(0,0,2,3,4)$ and $R=(0,1,2,4,4)$, giving
+\[
+ M=\begin{pmatrix}
+ 1&1&1&0&0\\
+ 1&1&1&0&0\\
+ 0&0&1&1&1\\
+ 0&0&0&1&1\\
+ 0&0&0&1&1
+ \end{pmatrix}.
+\]
+The permanent is four. The entries $M_{2,1}$ and $M_{3,2}$ are both
+zero, so neither central cut can be crossed. All four matchings yield one class.
+\end{example}
+
+\subsection{A counting algorithm for fixed alphabet size}
+
+The matrix need not have bounded degree for fixed $k$. The sweep below
+uses a different bound, on the sum of the number of available rows
+and the number of distinct deadlines that need to be tracked.
+
+\begin{proposition}\label{prop:sweep}
+For $n\ge1$, given the maximal failures, a complete fibre can be
+counted with $O(nk^2 2^{k-1})$ arithmetic and elementary indexing
+operations.
+The sweep for a positive whole interval uses two tables of at most
+$2^{k-1}$ integer counts each.
+\end{proposition}
+\begin{proof}
+For an all-negative record use the recurrence
+$\stir{n}{q}=\stir{n-1}{q-1}+q\stir{n-1}{q}$ for $n,q\ge1$
+with $\stir{0}{0}=1$ and other boundary entries zero. Otherwise
+sweep the right endpoints $y=0,\ldots,n$. A free row with value $x$
+is released at $x$ and may be used through its deadline
+\[
+            g(x)=\max\{b:[a,b)\in\mathcal F,\ a\le x\}.
+\]
+These are exactly its allowed cells in Theorem~\ref{th:matrix}.
+Here a free row is one left after removing the forced arcs.
+Process the real targets in order, skipping the forced targets.
+The $h$ copies of the initial row are distinguished.
+
+Immediately before processing $y$, consider the $d_y$ members
+$[a,b)$ of $\mathcal F$ with $a\le y\le b$, including equality
+at the right end. Order them by $b$. The deadline of every released,
+unused row in a partial matching that has not expired is one of
+these ends. Group the rows by these $d_y$ deadlines, allowing empty
+groups. For any surviving partial assignment the number of rows in the groups is
+\[
+   \bigl(k+y-\#\{a\le y\}\bigr)-\bigl(y-\#\{b<y\}\bigr)=k-d_y,
+\]
+where both counts range over $\mathcal F$. The first parenthesis
+counts released free rows and the second counts used ones.
+Write one star per row and a bar between successive groups. There
+are $k-d_y$ stars and $d_y-1$ bars, hence exactly $h=k-1$ symbols.
+At $y=0$ there are $h$ stars and the weight is one.
+
+For $0\le y<n$ perform one deletion and one append.
+\begin{enumerate}
+\item If an interval ends at $y$, its forced arc fills the target.
+Its group must be empty, since all remaining rows in it would expire.
+Thus delete a leading bar, discarding the state if it has none at the
+front. There is another group because a maximal failure contains
+$[y,y+1)$. If no interval ends at $y$, instead delete any star.
+Count each possible deletion, even when the resulting strings coincide.
+\item If an interval starts at $y+1$, append a bar for its new empty
+group. Its own outgoing arc is forced. Otherwise append a star, since
+the newly released row has the latest current deadline.
+\end{enumerate}
+The multiplicity for a star deletion is exactly the number of available
+distinguishable rows in the chosen group. Within a group they have the
+same future options. Thus merging equal strings by adding weights counts
+partial assignments exactly. If a table becomes empty the count is zero. At $y=n$ only the
+all-star state is possible since the only remaining interval ends
+at $n$.
+The remaining $h$ rows can be matched to the terminal copies in $h!$
+orders. The final weight is therefore $\operatorname{per} M/h!$.
+A further division by $h!$ gives the number of classes.
+
+Use arrays of endpoint flags to implement the two decisions. A star
+or bar can be encoded in one bit, so indexing by the $h$ symbols
+uses tables with at most $2^h$ entries.
+Each state has at most $h$ moves, each requiring at most $O(k)$ work
+to form an index. The operation bound counts an integer addition as
+one operation. It does not give constant bit cost for large counts.
+\end{proof}
+
+\section{Verification and scope}\label{sec:formal}
+
+\paragraph{Formal results.}
+The companion sources use Lean 4.19.0 and its bundled library.
+A word is a function on natural numbers restricted by a horizon $n$.
+An alphabet of size $k$ is witnessed by an enumeration of its letters
+without repetition. The spectrum theorem specializes to $\mathrm{Fin}\ k$.
+The sentinel $n+1$ represents $\infty$. The construction shifts
+positions by one, so the formal condition $a<p\le b$ corresponds to
+$a\le p-1<b$. The full frontier at cutoff zero may include an empty
+interval for a jump of length one. Such an interval contributes no
+depth, and no such jump is feasible for $k\ge2$.
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement & Selected Lean declarations in \code{RainbowWindow}\\
+\midrule
+First-cover inversion & \code{first\_cover\_iff}, \code{first\_cover\_full\_iff}\\
+Alphabet range & \code{alphabet\_spectrum}, \code{infinite\_jump\_realizable}\\
+Fixed-width profiles & \code{cover\_realizable\_iff}, \code{universal\_coverage}\\
+Partial data & \code{interval\_labels\_iff}\\
+All-negative count & \code{infinite\_jump\_count}\\
+Slots and existence & \code{JumpShape.slots}, \code{jump\_diagonal}\\
+Positive count & \code{jump\_permanent}\\
+Existence and uniqueness & \code{jump\_rigid\_iff}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The permanent theorem counts labelled matchings as $(h!)^2$ times
+the number of equality diagrams, avoiding division. The partial-data
+theorem starts after the short tests and contained negatives have been
+removed. The replay scripts build 61 modules in a fresh directory with
+warnings treated as errors. The axiom audit covers 447 theorem
+declarations. Nineteen use no axioms, and the remainder use only
+subsets of \code{propext}, \code{Classical.choice} and \code{Quot.sound}.
+
+\paragraph{Written arguments and finite checks.}
+The operation bounds, sparse constraint reduction, example
+counts and the sweep in Proposition~\ref{prop:sweep} are justified by
+the written arguments. The executable Python programs are separate
+implementations. The checker enumerates 142,418 partitions of labelled
+positions across $0\le n\le10$ and reads the tests directly from
+substrings. It compares 82,499 candidate arrays with those data for
+$2\le k\le\max(2,n+1)$, a total of 791,387 array--size pairs. It
+checks 33,549 permanents independently by a subset recurrence.
+It also compares 36,758 fixed-width profiles and 239,237 partial
+records with the enumeration. For the partial tests it uses $k\le5$,
+$n\le k+3$ and all assignments of positive, negative or unspecified to
+intervals of length at least $k$. These finite tests do not establish
+the general results.
+
+\paragraph{Use of AI tools.}
+OpenAI's ChatGPT and Codex (Astra) provided substantial assistance in
+mathematical exploration, proposing constructions, developing and
+revising proofs, implementing the Lean formalization and computational
+checks, searching and comparing the literature, and drafting and
+editing this note. The formal checks apply to the stated Lean
+propositions. They do not certify the literature review or the
+correspondence of every part of this exposition to the formalization.
+
+\paragraph{Reproduction.}
+From the project root, run \code{bash lean/replay.sh} with Lean
+4.19.0 and \code{python3 -B algorithms/verify.py} with Python 3.10 or
+newer. The following command gives three classes and two
+representatives for Example~\ref{ex:only}.
+\begin{center}
+\small\verb|python3 -B algorithms/reconstruct.py 4 5 inf inf inf inf inf --count|
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+\small
+
+\bibitem{ae}
+J.~S.~Auli and S.~Elizalde.
+\doi{10.23638/DMTCS-21-2-6}{Consecutive patterns in inversion sequences}.
+\emph{Discrete Math. Theor. Comput. Sci.} \textbf{21} (2019), no.~2,
+paper~6.
+
+\bibitem{bcr}
+G.~Badkobeh, M.~Crochemore and M.~Rao.
+\doi{10.1051/ita/2014017}{Finite repetition threshold for large alphabets}.
+\emph{RAIRO Theor. Inform. Appl.} \textbf{48} (2014), 419--430.
+
+\bibitem{buj}
+C.~Bujt\'as.
+\href{https://konyvtar.uni-pannon.hu/doktori/2008/Bujtas_Laszlo_Balazsne_dissertation.pdf}{\emph{Algorithms and Structure: Set Partitions Under Local Constraints}}.
+PhD thesis, University of Pannonia (2008).
+
+\bibitem{bt}
+C.~Bujt\'as and Z.~Tuza.
+\doi{10.1016/j.disc.2008.10.023}{Color-bounded hypergraphs, II:
+Interval hypergraphs and hypertrees}.
+\emph{Discrete Math.} \textbf{309} (2009), 6391--6401.
+
+\bibitem{chen}
+W.~Y.~C.~Chen, E.~Y.~P.~Deng, R.~R.~X.~Du, R.~P.~Stanley and C.~H.~Yan.
+\doi{10.1090/S0002-9947-06-04210-3}{Crossings and nestings of matchings
+and partitions}.
+\emph{Trans. Amer. Math. Soc.} \textbf{359} (2007), 1555--1575.
+
+\bibitem{de}
+T.~Dwyer and S.~Elizalde.
+\doi{10.1016/j.aam.2018.04.007}{Wilf equivalence relations for consecutive
+patterns}.
+\emph{Adv. Appl. Math.} \textbf{99} (2018), 134--157.
+Numbering follows \href{https://arxiv.org/abs/1801.08262}{arXiv:1801.08262}.
+
+\bibitem{djm}
+M.~Dyer, M.~Jerrum and H.~M\"uller.
+\doi{10.1145/2822322}{On the switch Markov chain for perfect matchings}.
+\emph{J. ACM} \textbf{64} (2017), no.~2, article~12.
+Numbering follows the \href{https://eprints.whiterose.ac.uk/id/eprint/111478/1/monotone.pdf}{author manuscript}.
+
+\bibitem{kos}
+M.~Kosche, T.~Ko{\ss}, F.~Manea and S.~Siemer.
+\doi{10.3233/FI-222159}{Absent subsequences in words}.
+\emph{Fund. Inform.} \textbf{189} (2022), nos.~3--4, 199--240.
+
+\bibitem{lk}
+S.~Li and T.~Khovanova.
+\doi{10.1007/s00026-021-00564-1}{The Penney's game with group action}.
+\emph{Ann. Comb.} \textbf{26} (2022), 145--170.
+Numbering follows \href{https://arxiv.org/abs/2009.06080}{arXiv:2009.06080}.
+
+\bibitem{long}
+C.~D.~Long.
+The expiring coupon collector: sliding-window surjection flux and
+rare-entry laws.
+\href{https://arxiv.org/abs/2604.26298}{arXiv:2604.26298} (2026).
+
+\bibitem{nz}
+J.~Noonan and D.~Zeilberger.
+\doi{10.1080/10236199908808197}{The Goulden--Jackson cluster method:
+extensions, applications and implementations}.
+\emph{J. Difference Equ. Appl.} \textbf{5} (1999), 355--377.
+
+\bibitem{pansiot}
+J.-J.~Pansiot.
+\doi{10.1007/BFb0036939}{A propos d'une conjecture de F.~Dejean sur
+les r\'ep\'etitions dans les mots}.
+In \emph{Automata, Languages and Programming}, Lecture Notes in
+Computer Science \textbf{154}, Springer (1983), 585--596.
+
+\bibitem{sv}
+P.~Schnoebelen and J.~Veron.
+\doi{10.1007/978-3-031-33180-0_21}{On arch factorization and subword
+universality for words and compressed words}.
+In \emph{Combinatorics on Words}, Springer (2023), 274--287.
+Numbering follows \href{https://arxiv.org/abs/2304.11932}{arXiv:2304.11932}.
+
+\end{thebibliography}
+\end{document}

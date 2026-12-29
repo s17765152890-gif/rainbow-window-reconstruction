@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+type: software
+message: "For mathematical results please cite the open research note below. For a computation cite the software version and the exact Git revision used."
+title: "Rainbow Window Reconstruction"
+version: "1.0.0"
+date-released: "2026-12-29"
+authors:
+  - family-names: Shen
+    given-names: Le
+repository-code: "https://github.com/s17765152890-gif/rainbow-window-reconstruction"
+license: Apache-2.0
+keywords:
+  - combinatorics on words
+  - arch factorization
+  - word reconstruction
+  - Lean
+preferred-citation:
+  type: report
+  title: "Reconstructing words from windows that contain every letter"
+  authors:
+    - family-names: Shen
+      given-names: Le
+  version: "1.0.0"
+  year: 2026
+  date-released: "2026-12-29"
+  notes: "Open research note. Not peer reviewed."
+  license: CC-BY-4.0
+  url: "https://github.com/s17765152890-gif/rainbow-window-reconstruction/blob/main/paper/manuscript.pdf"
